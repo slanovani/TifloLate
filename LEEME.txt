@@ -1,0 +1,262 @@
+TIFLOLATE 0.1.0 beta 5
+Cliente de escritorio no oficial para Weblate
+============================================
+
+Una versión experimental para Windows, en español. Utiliza
+Python y wxPython, con controles nativos de Windows. No depende de un
+navegador ni requiere instalar un servidor local.
+
+CÓMO INICIAR
+------------
+
+1. Extrae todo el ZIP en una carpeta de tu equipo.
+2. Ten instalado Python 3.12 de 64 bits (recomendado):
+   https://www.python.org/downloads/windows/
+   Python 3.11 de 64 bits también es una opción.
+3. Ejecuta iniciar.bat. La primera ejecución crea un entorno virtual
+   e instala wxPython, pywin32 y Accessible Output 2 desde PyPI mediante Internet. No necesita
+   permisos de administrador. La consola mostrará cualquier error.
+4. Aparecerá la ventana principal. Pulsa Ctrl+D para el modo de
+   demostración o Ctrl+L para conectarte a Weblate.
+
+El ZIP contiene código fuente, no un EXE precompilado. Para generar el
+ejecutable en Windows, ejecuta compilar_exe.bat. El script instalará
+PyInstaller, ejecutará las pruebas y creará dist\TifloLate\TifloLate.exe.
+Conserva TODA la carpeta dist\TifloLate, incluidos los archivos de
+dependencias. El programa compilado no necesitará Python instalado.
+El binario que se genere no estará firmado digitalmente.
+
+CONEXIÓN REAL
+-------------
+
+En el servidor Weblate, entra en tu perfil y obtiene una clave API de
+tu cuenta. No compartas dicha clave con nadie. En el cliente pulsa
+Ctrl+L, introduce la URL base (ejemplo: https://hosted.weblate.org) y
+la clave API. También se admiten instalaciones en un subdirectorio.
+Se exige HTTPS, excepto HTTP en localhost para desarrollo. Las
+redirecciones se rechazan para no exponer credenciales a otros sitios.
+Activa "Recordar sesión en este equipo" al conectar si quieres que
+TifloLate se conecte automáticamente al abrirlo otra vez. Si la casilla
+está desmarcada, la clave se mantiene en memoria solo durante la sesión.
+
+La sesión recordada se guarda en el Administrador de credenciales de
+Windows (TifloLate:Weblate:sesion-v1), con el formato Unicode corregido
+y la lectura UTF-16LE correspondiente. Si WinCred no permite escribir,
+el programa intenta usar DPAPI, el cifrado de Windows asociado al
+usuario actual, en %LOCALAPPDATA%\TifloLate\session.dpapi. Ese archivo
+contiene exclusivamente datos cifrados, nunca el token en texto plano.
+El cliente verifica que puede recuperar la sesión guardada antes de
+confirmar el almacenamiento. Se almacena una sola sesión.
+Si fallan ambos mecanismos, el mensaje incluirá tipos de error y
+códigos numéricos seguros, sin mostrar el token.
+Al cerrar normalmente con Alt+F4 se conserva, si elegiste recordarla.
+El botón Conectar cambia a Desconectar (también Ctrl+L). Desconectar
+de un servidor real elimina la sesión recordada, sin revocar tu token
+en Weblate. Archivo > Olvidar sesión guardada permite quitarla sin
+cerrar la conexión actual. La demostración no modifica las credenciales
+de un servidor real. Si el inicio automático falla, puedes volver a
+conectarte con Ctrl+L y corregir la clave o el servidor.
+
+Selecciona un proyecto, luego un componente e idioma. Cada diálogo
+tiene una lista filtrable. Tab o Mayús+Tab permiten acceder al cuadro
+de filtro y a los botones; Enter confirma la elección. Ctrl+O permite
+abrir otra traducción con la misma conexión.
+
+TRABAJAR CON CADENAS
+--------------------
+
+Cada elemento de la lista comienza con su posición global entre todos
+los resultados (por ejemplo: "700 de 2000"), seguida del estado y el
+texto original completo y su traducción completa, identificados con
+"Original:" y "Traducción:". Las formas plurales se anuncian en orden;
+las formas vacías se identifican expresamente. La numeración continúa al pasar de página y
+cuenta los resultados del filtro activo. El encabezado indica el rango
+de cadenas de la página. F8 también muestra la posición global. El
+lector de pantalla usa el texto nativo de cada elemento; en algunos
+casos puede anunciar además la posición local propia del control.
+La beta 4 evita volver a seleccionar el elemento ya enfocado al
+recorrer la lista con flechas y evita actualizar innecesariamente sus
+estados y foco. El objetivo es que el lector lea cada cadena una
+sola vez. La beta 5 añade una indicación "Borrador sin guardar" en
+las cadenas modificadas localmente, con su traducción provisional.
+En el área de edición, el texto original y el contexto son
+campos de solo lectura que pueden recorrerse y copiarse con el teclado.
+La traducción admite texto multilínea. En unidades plurales hay un
+selector de formas por índice (en el orden devuelto por Weblate);
+cambiar de forma conserva el borrador. No se inventan etiquetas
+gramaticales para idiomas con reglas plurales diferentes.
+
+El filtro se aplica con el botón Aplicar filtro o F5. La búsqueda
+utiliza la sintaxis del servidor Weblate (puedes introducir palabras
+o consultas avanzadas). En demostración solo se busca texto literal.
+La lista de cadenas está paginada; no se descarga el proyecto entero.
+Los filtros no se vuelven a aplicar automáticamente al guardar:
+pulsa F5 para ver el estado actualizado de sus resultados.
+GUARDADO EN LOTE
+----------------
+
+1. Escribe una traducción en el campo de edición (Alt+2 o F9).
+2. Pulsa Ctrl+AvPág para pasar a la siguiente cadena sin guardar.
+   Si estás en la traducción, se conserva el foco en ese campo.
+   También puedes recorrer la lista con las flechas.
+3. Repite con todas las cadenas que quieras traducir. Los borradores
+   se conservan al cambiar de forma plural, página o filtro.
+4. Pulsa Ctrl+S o el botón Guardar todo para enviar todos los borradores
+   del componente e idioma abiertos. Ctrl+Enter guarda todo y avanza.
+
+El contador de borradores pendientes se muestra en la ventana y con F8.
+Volver a una cadena recupera su borrador, no la traducción anterior.
+Al guardar, cada unidad se valida y se envía individualmente a Weblate
+en un único lote local: no es una transacción atómica del servidor.
+Un fallo en una cadena no borra el borrador ni impide guardar otras
+independientes. Si hay un fallo global de conexión, autenticación o
+disponibilidad, se detienen las solicitudes restantes para evitar
+esperas innecesarias. No se reintentan automáticamente escrituras.
+
+Cuando finaliza la operación, JAWS o NVDA reciben un resumen, por
+ejemplo "12 traducciones guardadas correctamente en el servidor". Si
+hay errores, un informe nativo muestra el número confirmado, los
+borradores pendientes y sus motivos; puedes buscar las cadenas por
+id:NUMERO. Solo se cuentan escrituras verificadas; las no confirmadas
+se mantienen en memoria. En demostración se aclara que no se enviaron
+al servidor. Si no se puede contactar con el lector, el resumen aparece
+en un diálogo nativo. Con Ctrl+Enter solo se avanza si no hubo errores.
+
+En el menú Traducción puedes descartar un borrador o todos, con
+confirmación. Los borradores pertenecen al componente y al idioma
+que estás traduciendo, y se guardan solo en la memoria de la aplicación,
+no en el disco. Se pide confirmación antes de cambiar de traducción,
+desconectar, activar demostración o cerrar; guarda antes con Ctrl+S.
+Si cancelas la selección de otro componente, se conservan.
+
+Usa la casilla Necesita edición para indicar que una traducción
+requiere revisión. Si dejas toda la traducción vacía, pasa al estado
+sin traducir; eliminar texto existente requiere confirmación. No se
+puede guardar como traducida una unidad plural con formas vacías.
+Las traducciones aprobadas, de solo lectura o con estados que el
+cliente no conoce se muestran sin permitir edición.
+
+El servidor aplica sus permisos y validaciones. El cliente compara
+el contenido actual de la cadena en el servidor antes de escribir;
+si detecta otra edición, conserva el borrador y evita sobrescribirla.
+Esto reduce conflictos, pero no es un bloqueo atómico: otra persona
+podría guardar entre la comprobación y la escritura. No se reintentan
+automáticamente escrituras que no se han confirmado. Si hay un error,
+copia el borrador y comprueba la cadena en Weblate antes de repetir.
+
+ATAJOS
+------
+
+Ctrl+L                  Conectar / desconectar
+Ctrl+O                  Abrir otra traducción
+Ctrl+D                  Demostración sin Internet
+Ctrl+S                  Guardar todos los borradores
+Ctrl+Enter              Guardar todos y avanzar
+Ctrl+RePág / AvPág      Ir a la cadena anterior / siguiente
+Ctrl+Mayús+RePág/AvPág  Ir a la página anterior / siguiente
+Ctrl+Alt+RePág/AvPág    Cambiar de forma de traducción
+F5                      Aplicar filtro / recargar resultados
+F6 o Alt+1              Enfocar lista de cadenas
+F7                      Enfocar texto original
+F8                      Consultar estado y cambios pendientes
+F9 o Alt+2              Enfocar traducción
+F1                      Ayuda
+Alt+F4                  Salir
+
+Tab y Mayús+Tab recorren controles nativos. Flechas recorren listas y
+selectores. No hay voces sintéticas propias ni mensajes de operación
+ligados a cambios de foco. Las confirmaciones de guardado se envían
+al lector activo; F8 permite consultar la barra de estado.
+Las operaciones de red se ejecutan fuera del hilo de interfaz.
+
+PRUEBAS DE ACCESIBILIDAD PROPUESTAS
+----------------------------------
+
+1. Abre la demostración con Ctrl+D y confirma proyecto, componente e
+   idioma en los tres diálogos.
+2. Con JAWS o NVDA, usa Tab y Mayús+Tab. Verifica que se anuncian los
+   nombres correctos y que no se repiten mensajes innecesarios.
+   Enfoca la lista con F6 y recorre las cadenas con flechas arriba y
+   abajo; comprueba que anuncia una sola vez cada cadena.
+3. En la primera unidad, F7 debe enfocar el original "Open file";
+   F9 la traducción. Escribe "Abrir archivo" y avanza con Ctrl+AvPág
+   sin guardar. Edita otra cadena y comprueba el contador con F8.
+   Vuelve a la primera: su borrador debe permanecer. Pulsa Ctrl+S
+   y escucha cuántas traducciones se guardaron en demostración.
+4. Ve a la cadena plural "%d file selected" y edita cada forma por
+   separado, conservando %d. Comprueba que el borrador de la forma
+   anterior no se pierde. Cambia de página y vuelve; el borrador
+   debe conservarse. Guarda.
+5. Intenta cerrar o abrir otra traducción con borradores pendientes:
+   debe aparecer una confirmación y puedes cancelar para guardarlos.
+   Prueba también las cadenas aprobadas y de solo lectura.
+6. En demostración, usa F6 en la primera cadena: el elemento comienza
+   con "1 de 7". Avanza por la lista y pasa a la página siguiente con
+   Ctrl+Mayús+AvPág: el primer elemento debe comenzar con "5 de 7".
+   Vuelve con Ctrl+Mayús+RePág y verifica "1 de 7". Comprueba F8.
+   Aplica el filtro Sin traducir y verifica que el contador se reinicia
+   y que el total corresponde a los resultados filtrados.
+7. Solo después, conecta a un servidor real y usa un proyecto donde
+   tengas permiso de edición. Haz una traducción de prueba que
+   realmente desees guardar; esta beta modifica el proyecto real.
+   Comprueba que el lector diga la cantidad de traducciones guardadas
+   correctamente en el servidor, no una confirmación por cadena.
+8. Marca Recordar sesión al conectar. Cierra con Alt+F4, vuelve a
+   abrir el programa y verifica el inicio de sesión automático.
+   Pulsa Desconectar, cierra y vuelve a iniciar: debe quedar sin
+   conexión y solicitar la clave la próxima vez.
+9. Repite con la casilla desmarcada: no debe restaurar la conexión.
+   No compartas ni exportes el token al informar de fallos.
+
+PRUEBAS Y LIMITACIONES
+---------------------
+
+Se verificó el código Python con el compilador de sintaxis y las
+pruebas de lógica y API contra un servidor HTTP local simulado:
+64 pruebas automatizadas, incluyendo la numeración global, lectura
+de original y traducción, flujo de confirmación de guardado, botones, navegación sin
+reselección ni cambios de foco redundantes,
+autenticación, paginación, búsqueda, plural, guardado, permisos,
+conflictos, redirecciones, borradores entre páginas, guardado parcial,
+detención ante fallo global, y almacenes simulados WinCred y DPAPI.
+Las pruebas de lector y Windows usan objetos simulados. No se ha
+ejecutado la interfaz gráfica ni el ejecutable en Windows y no se ha
+comprobado el funcionamiento real de JAWS, NVDA o el Administrador de
+credenciales o DPAPI. La compilación se realiza en Windows.
+Una beta anterior se probó con un servidor Weblate real. Esta versión
+requiere validación práctica; no promete compatibilidad plena con
+todos los servidores ni con todos los lectores de pantalla.
+
+No incluye aún sugerencias, comentarios, traducción automática,
+memoria de traducción ni glosarios. Se recuerda un único perfil;
+todavía no se gestionan perfiles múltiples. No permite aprobar traducciones ni editar textos origen.
+
+DOCUMENTACIÓN TÉCNICA
+---------------------
+
+API REST: https://docs.weblate.org/es/latest/api.html
+Sintaxis de búsqueda: https://docs.weblate.org/es/latest/user/search.html
+wxPython: https://wxpython.org/
+PyInstaller: https://pyinstaller.org/
+Accessible Output 2: https://pypi.org/project/accessible-output2/
+WinCred: https://learn.microsoft.com/windows/win32/api/wincred/
+DPAPI: https://learn.microsoft.com/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata
+
+ARCHIVOS DEL PROYECTO
+--------------------
+
+main.py                 Ventana, diálogos, controles y navegación
+weblate_api.py          Cliente REST y modo demostración
+session_store.py        Gestor de sesión WinCred y DPAPI
+drafts.py               Borradores en memoria y guardado en lote
+reader_feedback.py      Avisos de guardado a JAWS o NVDA
+tests/                  Pruebas automatizadas sin lector ni Windows
+iniciar.bat             Preparar entorno y ejecutar en Windows
+compilar_exe.bat        Empaquetar la aplicación en Windows
+requirements*.txt       Dependencias
+.github/workflows/      Flujo de compilación opcional de GitHub Actions
+
+GitHub Actions puede compilar la aplicación para Windows x64 al
+publicar una release o al ejecutar manualmente el flujo "Compilar
+TifloLate para Windows". Al finalizar una compilación de release,
+el ZIP se adjunta a la release; también queda como artefacto del flujo.
