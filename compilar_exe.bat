@@ -9,6 +9,10 @@ if errorlevel 1 goto fail
 if errorlevel 1 goto fail
 ".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --onedir --windowed --collect-all accessible_output2 --collect-all libloader --name TifloLate main.py
 if errorlevel 1 goto fail
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --onefile --windowed --name TifloLateUpdater updater_helper.py
+if errorlevel 1 goto fail
+".venv\Scripts\python.exe" package_windows.py
+if errorlevel 1 goto fail
 echo Compilacion terminada. Abre dist\TifloLate\TifloLate.exe
 echo Para compartirlo conserva toda la carpeta dist\TifloLate.
 pause

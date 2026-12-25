@@ -1,5 +1,6 @@
 """TifloLate: aplicación de escritorio accesible para Weblate."""
 from threading import Thread
+import webbrowser
 import wx
 from weblate_api import (WeblateClient, DemoClient, ApiError, FILTERS, forms,
                          target_forms, editable, state_name, validate_save)
@@ -9,7 +10,9 @@ from reader_feedback import ReaderFeedback
 
 from drafts import DraftQueue, save_batch
 
-VERSION = "0.1.0 beta 5"
+from version import VERSION
+from updates import (Preferences, UpdateError, load_preferences, save_preferences,
+                     check_updates, current_install, prepare_update, launch_update)
 APP = "TifloLate"
 
 
@@ -127,6 +130,8 @@ class MainFrame(wx.Frame):
         self.busy = False
         self.loading = False
         self.closing = False
+        self.update_preferences = load_preferences()
+        self.update_checking = False
         self.plural_number = 0
         self.last_filter = 0
         self.last_search = ""
@@ -178,7 +183,10 @@ class MainFrame(wx.Frame):
             ("Campo de traducción (alternativo)\tAlt+2", lambda: self.focus(self.target)),
             ("Forma de traducción anterior\tCtrl+Alt+PgUp", lambda: self.move_form(-1)),
             ("Forma de traducción siguiente\tCtrl+Alt+PgDn", lambda: self.move_form(1))])
-        menu("A&yuda", [("&Atajos y uso\tF1", self.help), ("&Acerca de", self.about)])
+        menu("A&yuda", [("&Atajos y uso\tF1", self.help),
+                         ("&Buscar actualizaciones", self.manual_update),
+                         ("&Preferencias de actualización", self.configure_updates),
+                         ("&Acerca de", self.about)])
         self.SetMenuBar(bar)
 
     def make_button(self, parent, row, text, action):
@@ -309,7 +317,7 @@ class MainFrame(wx.Frame):
             try:
                 result = work()
                 wx.CallAfter(finish, result, None)
-            except ApiError as exc:
+            except (ApiError, UpdateError) as exc:
                 wx.CallAfter(finish, None, str(exc))
             except (KeyError, TypeError, ValueError) as exc:
                 wx.CallAfter(finish, None, "Respuesta inesperada del servidor: " + type(exc).__name__)
@@ -823,6 +831,151 @@ class MainFrame(wx.Frame):
         # Tras guardar y avanzar, el foco ya está en la cadena siguiente.
         wx.CallLater(150, speak)
 
+    def configure_updates(self):
+        if self.busy or self.update_checking:
+            return
+        with wx.Dialog(self, title="Preferencias de actualización") as dlg:
+            sizer = wx.BoxSizer(wx.VERTICAL)
+            automatic = wx.CheckBox(dlg, label="&Buscar actualizaciones al iniciar")
+            automatic.SetValue(self.update_preferences.automatic)
+            betas = wx.CheckBox(dlg, label="&Incluir versiones preliminares (beta)")
+            betas.SetValue(self.update_preferences.betas)
+            sizer.Add(automatic, 0, wx.ALL, 8)
+            sizer.Add(betas, 0, wx.ALL, 8)
+            sizer.Add(dlg.CreateButtonSizer(wx.OK | wx.CANCEL), 0, wx.EXPAND | wx.ALL, 8)
+            dlg.SetSizerAndFit(sizer)
+            automatic.SetFocus()
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            prefs = Preferences(automatic.GetValue(), betas.GetValue())
+        try:
+            save_preferences(prefs)
+        except (OSError, UpdateError):
+            self.error("No se pudieron guardar las preferencias de actualización.")
+            return
+        self.update_preferences = prefs
+        self.set_status("Preferencias de actualización guardadas.")
+
+    def update_dialog_active(self):
+        return any(isinstance(window, wx.Dialog) and window.IsModal()
+                   for window in wx.GetTopLevelWindows())
+
+    def startup_update(self):
+        if self.closing or not self.update_preferences.automatic:
+            return
+        if self.busy or self.update_dialog_active():
+            wx.CallLater(1500, self.startup_update)
+            return
+        self.search_updates(manual=False)
+
+    def manual_update(self):
+        self.search_updates(manual=True)
+
+    def search_updates(self, manual):
+        if self.busy or self.closing:
+            return
+        if self.update_checking:
+            if manual:
+                wx.MessageBox("Ya se están buscando actualizaciones.", "Actualizaciones",
+                              wx.OK | wx.ICON_INFORMATION, self)
+            return
+        self.update_checking = True
+        if manual:
+            self.set_status("Buscando actualizaciones…")
+        betas = self.update_preferences.betas
+
+        def complete(release, error):
+            if self.closing:
+                return
+            if self.busy or self.update_dialog_active():
+                wx.CallLater(1000, complete, release, error)
+                return
+            self.update_checking = False
+            if error:
+                if manual:
+                    self.error(error)
+                return
+            if release is None:
+                if manual:
+                    text = "No hay una actualización compatible disponible."
+                    self.set_status(text)
+                    wx.MessageBox(text, "Actualizaciones", wx.OK | wx.ICON_INFORMATION, self)
+                return
+            self.show_update(release)
+
+        def runner():
+            try:
+                release = check_updates(betas)
+                wx.CallAfter(complete, release, None)
+            except Exception as exc:
+                error = str(exc) if isinstance(exc, UpdateError) else "No se pudo consultar GitHub."
+                wx.CallAfter(complete, None, error)
+
+        Thread(target=runner, daemon=True).start()
+
+    def show_update(self, release):
+        if self.closing:
+            return
+        install = current_install()
+        with wx.Dialog(self, title="Actualización disponible",
+                       style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER) as dlg:
+            sizer = wx.BoxSizer(wx.VERTICAL)
+            summary = (f"Nueva versión: {release.tag.removeprefix('v')}. "
+                       f"Versión instalada: {VERSION}. "
+                       f"Descarga: {release.size / (1024 * 1024):.1f} MB.")
+            info = wx.StaticText(dlg, label=summary)
+            info.Wrap(540)
+            sizer.Add(info, 0, wx.EXPAND | wx.ALL, 8)
+            sizer.Add(wx.StaticText(dlg, label="&Novedades de la versión:"), 0, wx.LEFT | wx.RIGHT, 8)
+            notes = wx.TextCtrl(dlg, value=release.notes or "No se publicaron notas.",
+                                style=wx.TE_MULTILINE | wx.TE_READONLY)
+            notes.SetName("Novedades de la versión")
+            sizer.Add(notes, 1, wx.EXPAND | wx.ALL, 8)
+            action = wx.Button(dlg, wx.ID_OK, "&Descargar e instalar" if install else "&Abrir página de descarga")
+            cancel = wx.Button(dlg, wx.ID_CANCEL, "&Más tarde")
+            buttons = wx.StdDialogButtonSizer()
+            buttons.AddButton(action)
+            buttons.AddButton(cancel)
+            buttons.Realize()
+            sizer.Add(buttons, 0, wx.EXPAND | wx.ALL, 8)
+            dlg.SetSizer(sizer)
+            dlg.SetSize((640, 450))
+            notes.SetInsertionPoint(0)
+            notes.SetFocus()
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+        if not install:
+            webbrowser.open(release.page)
+            return
+        self.stage_current()
+        if len(self.pending):
+            wx.MessageBox("Hay traducciones pendientes. Guarda los borradores con Ctrl+S antes de "
+                          "actualizar. No se ha descartado ningún cambio. Luego vuelve a buscar actualizaciones.",
+                          "Borradores pendientes", wx.OK | wx.ICON_WARNING, self)
+            return
+        if wx.MessageBox("TifloLate se cerrará y volverá a abrir después de actualizar. "
+                         "Cierra antes otras instancias del programa. Se conservará una carpeta de "
+                         "respaldo de la versión anterior y tu sesión recordada. ¿Continuar?",
+                         "Confirmar actualización", wx.YES_NO | wx.NO_DEFAULT | wx.ICON_QUESTION, self) != wx.YES:
+            return
+        self.run_task("Descargando y verificando la actualización…",
+                      lambda: prepare_update(release, install),
+                      lambda work: self.install_prepared_update(work, install, release.tag))
+
+    def install_prepared_update(self, work, install, tag):
+        # Comprobar de nuevo antes de cerrar, incluso si el estado cambió.
+        self.stage_current()
+        if len(self.pending):
+            self.error("Han quedado borradores pendientes. Guarda antes de instalar. No se ha cerrado el programa.")
+            return
+        try:
+            launch_update(work, install, tag)
+        except UpdateError as exc:
+            self.error(str(exc))
+            return
+        self.closing = True
+        self.Destroy()
+
     def on_close(self, event):
         if self.busy:
             if event.CanVeto():
@@ -850,8 +1003,8 @@ class MainFrame(wx.Frame):
 
     def about(self):
         wx.MessageBox(f"{APP} {VERSION}\nCliente no oficial de Weblate.\n"
-                      "Versión experimental con controles wxPython nativos.\n"
-                      "Compatibilidad con JAWS y NVDA pendiente de pruebas en Windows.",
+                      "Versión estable con controles wxPython nativos y actualizaciones desde GitHub.\n"
+                      "La accesibilidad sigue en mejora continua.",
                       "Acerca de TifloLate", wx.OK | wx.ICON_INFORMATION, self)
 
 
@@ -861,6 +1014,7 @@ def main():
     frame = MainFrame()
     frame.Show()
     wx.CallAfter(frame.restore_saved_session)
+    wx.CallLater(2000, frame.startup_update)
     app.MainLoop()
 
 

@@ -1,8 +1,8 @@
-TIFLOLATE 0.1.0 beta 5
+TIFLOLATE 0.1.0
 Cliente de escritorio no oficial para Weblate
 ============================================
 
-Una versión experimental para Windows, en español. Utiliza
+Primera versión estable para Windows, en español. Utiliza
 Python y wxPython, con controles nativos de Windows. No depende de un
 navegador ni requiere instalar un servidor local.
 
@@ -19,12 +19,40 @@ CÓMO INICIAR
 4. Aparecerá la ventana principal. Pulsa Ctrl+D para el modo de
    demostración o Ctrl+L para conectarte a Weblate.
 
-El ZIP contiene código fuente, no un EXE precompilado. Para generar el
-ejecutable en Windows, ejecuta compilar_exe.bat. El script instalará
+El ZIP de Windows x64 contiene el ejecutable: extrae toda la carpeta y
+abre TifloLate.exe. Si descargaste el código fuente, para generar el
+ejecutable en Windows ejecuta compilar_exe.bat. El script instalará
 PyInstaller, ejecutará las pruebas y creará dist\TifloLate\TifloLate.exe.
 Conserva TODA la carpeta dist\TifloLate, incluidos los archivos de
 dependencias. El programa compilado no necesitará Python instalado.
 El binario que se genere no estará firmado digitalmente.
+
+ACTUALIZACIONES
+---------------
+
+La versión 0.1.0 incluye un actualizador. Si vienes de una beta anterior,
+descarga esta primera versión estable una vez de forma manual.
+Al iniciar, busca actualizaciones en el repositorio oficial de GitHub
+en segundo plano. El menú Ayuda > Buscar actualizaciones permite
+consultarlas manualmente; Ayuda > Preferencias de actualización permite
+desactivar la búsqueda inicial o incluir versiones preliminares.
+Por defecto solo se ofrecen versiones estables.
+
+Antes de instalar se muestran las novedades. Guarda los borradores
+pendientes con Ctrl+S y cierra otras instancias de TifloLate. El cliente
+descarga el ZIP mediante HTTPS, comprueba el tamaño y la suma SHA-256 de
+GitHub y verifica su estructura antes de reemplazar la carpeta.
+Conserva la versión anterior en una carpeta junto a la instalación con
+sufijo -respaldo- y mantiene la sesión recordada y las preferencias.
+Si falla el reemplazo o el lanzamiento, intenta restaurar el respaldo.
+Tras verificar la nueva versión, puedes quitar el respaldo y la carpeta
+temporal .tiflolate-update- manualmente.
+
+El reemplazo funciona con la distribución Windows x64 completa, desde
+una carpeta propia con permisos de escritura. El código fuente solo
+ofrece abrir la página de descarga. No guardes documentos personales
+dentro de la carpeta del programa. Los binarios no están firmados
+digitalmente; la integridad depende del repositorio oficial de GitHub.
 
 CONEXIÓN REAL
 -------------
@@ -213,18 +241,19 @@ PRUEBAS Y LIMITACIONES
 
 Se verificó el código Python con el compilador de sintaxis y las
 pruebas de lógica y API contra un servidor HTTP local simulado:
-64 pruebas automatizadas, incluyendo la numeración global, lectura
+78 pruebas automatizadas, incluyendo la numeración global, lectura
 de original y traducción, flujo de confirmación de guardado, botones, navegación sin
 reselección ni cambios de foco redundantes,
 autenticación, paginación, búsqueda, plural, guardado, permisos,
 conflictos, redirecciones, borradores entre páginas, guardado parcial,
 detención ante fallo global, y almacenes simulados WinCred y DPAPI.
-Las pruebas de lector y Windows usan objetos simulados. No se ha
-ejecutado la interfaz gráfica ni el ejecutable en Windows y no se ha
-comprobado el funcionamiento real de JAWS, NVDA o el Administrador de
-credenciales o DPAPI. La compilación se realiza en Windows.
-Una beta anterior se probó con un servidor Weblate real. Esta versión
-requiere validación práctica; no promete compatibilidad plena con
+Las pruebas de lector y credenciales de Windows usan objetos simulados.
+También se prueba el actualizador, incluida la validación de descargas,
+los paquetes incompatibles y la restauración de la carpeta anterior.
+La compilación se realiza en Windows. Falta probar el actualizador de
+extremo a extremo con dos versiones compiladas, JAWS y NVDA.
+Las betas anteriores se probaron con un servidor Weblate real. Esta versión
+sigue requiriendo validación práctica; no promete compatibilidad plena con
 todos los servidores ni con todos los lectores de pantalla.
 
 No incluye aún sugerencias, comentarios, traducción automática,

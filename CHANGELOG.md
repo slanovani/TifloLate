@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## 0.1.0 — Primera versión estable
+
+- Comprobación de actualizaciones al iniciar y desde el menú Ayuda.
+- Preferencias persistentes para incluir versiones preliminares o desactivar la comprobación automática.
+- Diálogo accesible con notas de la nueva versión y aceptación explícita de la instalación.
+- Descarga HTTPS con validación de tamaño, SHA-256 y estructura del ZIP.
+- Actualizador independiente que espera al cierre, conserva un respaldo e intenta restaurarlo si falla la instalación o el lanzamiento.
+- Protección de borradores pendientes: se exige guardarlos antes de actualizar.
+- La sesión recordada permanece en el almacén de credenciales o DPAPI, fuera de la carpeta de instalación.
+- 78 pruebas automatizadas; la actualización real entre versiones compiladas queda pendiente de validación práctica.
+
 ## 0.1.0 beta 5 — Primera publicación preliminar
 
 - Edición de varias cadenas sin guardar cada una; Ctrl+S envía los borradores del componente e idioma activos.

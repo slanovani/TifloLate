@@ -26,6 +26,26 @@ with patch.dict(sys.modules, {"wx": fake_wx}):
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_update_refuses_to_close_if_drafts_pending(self):
+        frame = self.make_save_frame()
+        frame.Destroy = Mock()
+        with patch.object(desktop, "launch_update") as launch:
+            desktop.MainFrame.install_prepared_update(frame, "work", "install", "v0.2.0")
+        launch.assert_not_called()
+        frame.Destroy.assert_not_called()
+        frame.error.assert_called_once()
+        self.assertEqual(len(frame.pending), 1)
+
+    def test_update_launches_external_helper_only_with_no_drafts(self):
+        frame = self.make_save_frame()
+        frame.pending.clear()
+        frame.Destroy = Mock()
+        with patch.object(desktop, "launch_update") as launch:
+            desktop.MainFrame.install_prepared_update(frame, "work", "install", "v0.2.0")
+        launch.assert_called_once_with("work", "install", "v0.2.0")
+        self.assertTrue(frame.closing)
+        frame.Destroy.assert_called_once()
+
     def test_connect_button_toggles(self):
         frame = SimpleNamespace(busy=False, client=None, connect=Mock(), disconnect=Mock())
         desktop.MainFrame.toggle_connection(frame)

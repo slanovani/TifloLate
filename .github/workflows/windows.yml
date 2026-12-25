@@ -27,12 +27,13 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements-build.txt
       - run: python -m unittest discover -s tests -v
       - run: python -m PyInstaller --noconfirm --clean --onedir --windowed --collect-all accessible_output2 --collect-all libloader --name TifloLate main.py
+      - run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name TifloLateUpdater updater_helper.py
+      - run: python package_windows.py
       - name: Empaquetar
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          Copy-Item LICENSE, README.md, LEEME.txt, CHANGELOG.md -Destination dist/TifloLate
           $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG } elseif ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'development' }
           $archive = "TifloLate-$version-Windows-x64.zip"
           Compress-Archive -Path dist/TifloLate -DestinationPath $archive
