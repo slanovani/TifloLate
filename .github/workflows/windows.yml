@@ -36,7 +36,10 @@ jobs:
         run: |
           $version = if ($env:RELEASE_TAG) { $env:RELEASE_TAG } elseif ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { 'development' }
           $archive = "TifloLate-$version-Windows-x64.zip"
-          Compress-Archive -Path dist/TifloLate -DestinationPath $archive
+          python -m zipfile -c $archive dist/TifloLate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -c "from updates import extract_package; import tempfile, pathlib; root=pathlib.Path(tempfile.mkdtemp()); extract_package(r'$archive', root / 'verified', __import__('version').VERSION)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "ARCHIVE=$archive" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.1.1 — Corrección de empaquetado para Windows
+
+- Validar los nombres originales del ZIP, incluso cuando Python normaliza las barras en Windows.
+- Empaquetado con rutas ZIP portables y validación del ZIP generado en el flujo de compilación.
+- Sustituye a la publicación 0.1.0, cuyo primer intento de compilación no superó una prueba en Windows.
+
 ## 0.1.0 — Primera versión estable
 
 - Comprobación de actualizaciones al iniciar y desde el menú Ayuda.

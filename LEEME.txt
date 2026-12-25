@@ -1,4 +1,4 @@
-TIFLOLATE 0.1.0
+TIFLOLATE 0.1.1
 Cliente de escritorio no oficial para Weblate
 ============================================
 
@@ -30,7 +30,7 @@ El binario que se genere no estará firmado digitalmente.
 ACTUALIZACIONES
 ---------------
 
-La versión 0.1.0 incluye un actualizador. Si vienes de una beta anterior,
+La versión 0.1.1 incluye un actualizador. Si vienes de una beta anterior,
 descarga esta primera versión estable una vez de forma manual.
 Al iniciar, busca actualizaciones en el repositorio oficial de GitHub
 en segundo plano. El menú Ayuda > Buscar actualizaciones permite

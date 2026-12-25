@@ -231,7 +231,7 @@ def extract_package(archive, destination, tag):
                 raise UpdateError("El ZIP excede los límites de seguridad.")
             entries = {}
             for item in items:
-                name = item.filename
+                name = item.orig_filename
                 parts = name.rstrip("/").split("/")
                 if len(parts) < 1 or parts[0] != "TifloLate" or not all(valid_part(p) for p in parts):
                     raise UpdateError("El ZIP contiene una ruta no permitida.")

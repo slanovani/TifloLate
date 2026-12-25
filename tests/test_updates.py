@@ -10,6 +10,7 @@ from updates import (API, APP_EXE, HELPER_EXE, MARKER, RELEASES, Preferences, Re
                      version_key, select_release, safe_url, download_release, extract_package,
                      validate_install, load_preferences, save_preferences, prepare_update)
 from updater_helper import replace_install
+from version import VERSION
 
 
 def release_data(tag="v0.2.0", *, beta=False, digest="sha256:" + "a" * 64,
@@ -92,8 +93,14 @@ class UpdatesTests(unittest.TestCase):
             for idx, name in enumerate(("../outside", "C:/file", "_internal/secret:stream",
                                         APP_EXE.lower(), "CON.txt", "_internal\\escape")):
                 archive = root / f"bad{idx}.zip"
-                package(archive, extras=[(name, b"malicious")])
-                with self.assertRaises(UpdateError):
+                # zipfile normaliza las barras inversas al escribir en Windows;
+                # introducirlas en ambos encabezados para crear el mismo ZIP en cada SO.
+                safe_name = name.replace("\\", "/")
+                package(archive, extras=[(safe_name, b"malicious")])
+                if safe_name != name:
+                    archive.write_bytes(archive.read_bytes().replace(
+                        ("TifloLate/" + safe_name).encode(), ("TifloLate/" + name).encode()))
+                with self.subTest(name=name), self.assertRaises(UpdateError):
                     extract_package(archive, root / f"out{idx}", "v0.2.0")
             self.assertFalse((root / "outside").exists())
 
@@ -125,7 +132,7 @@ class UpdatesTests(unittest.TestCase):
     def test_prepared_update_preserves_original_and_failed_download(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            old = install_at(root / "TifloLate", "0.1.0")
+            old = install_at(root / "TifloLate", VERSION)
             archive = root / "package.zip"
             package(archive)
             release = select_release([release_data()])
@@ -133,7 +140,7 @@ class UpdatesTests(unittest.TestCase):
                 target.write_bytes(archive.read_bytes())
             with patch("updates.download_release", side_effect=download):
                 work = prepare_update(release, old)
-            self.assertTrue(validate_install(old, "0.1.0"))
+            self.assertTrue(validate_install(old, VERSION))
             self.assertTrue(validate_install(work / "package" / "TifloLate", "0.2.0"))
             self.assertTrue((work / HELPER_EXE).exists())
             before = set(root.iterdir())
