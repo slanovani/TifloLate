@@ -1,4 +1,4 @@
-"""Notificaciones explícitas de guardado a JAWS o NVDA; ninguna voz propia."""
+"""Notificaciones explícitas de accesibilidad a JAWS o NVDA; ninguna voz propia."""
 
 def jaws_reader():
     from accessible_output2.outputs.jaws import Jaws

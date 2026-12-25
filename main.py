@@ -292,7 +292,7 @@ class MainFrame(wx.Frame):
         if not self.busy and control.IsEnabled() and wx.Window.FindFocus() is not control:
             control.SetFocus()
 
-    def run_task(self, message, work, completed, failure=None):
+    def run_task(self, message, work, completed, failure=None, *, restore_focus=True):
         if self.busy:
             return
         old_focus = wx.Window.FindFocus()
@@ -302,8 +302,8 @@ class MainFrame(wx.Frame):
         def finish(result, error):
             self.busy = False
             self.update_controls()
-            if old_focus and old_focus.IsEnabled():
-                old_focus.SetFocus()
+            if (restore_focus or error) and old_focus and old_focus.IsEnabled():
+                self.focus(old_focus)
             if error:
                 self.error(error)
                 if failure:
@@ -312,6 +312,8 @@ class MainFrame(wx.Frame):
             try:
                 completed(result)
             except (ApiError, KeyError, ValueError, TypeError) as exc:
+                if not restore_focus and old_focus and old_focus.IsEnabled():
+                    self.focus(old_focus)
                 self.error(str(exc))
         def runner():
             try:
@@ -731,12 +733,45 @@ class MainFrame(wx.Frame):
             return
         def loaded(page):
             positioned = current.adjacent(page, direction)
-            self.show_page(positioned, len(positioned.results) - 1 if select_last else 0)
-            if edit_focus and self.target.IsEnabled():
-                self.target.SetFocus()
+            # Cargar la lista y el editor antes de asignar el foco definitivo.
+            # Evitar enfocar primero la lista si la navegación viene del editor.
+            self.show_page(positioned, len(positioned.results) - 1 if select_last else 0, focus=False)
+            self.focus_after_page(edit_focus)
             if after:
                 after()
-        self.run_task("Cargando página…", lambda: self.client.page(url), loaded, failed)
+        self.run_task("Cargando página…", lambda: self.client.page(url), loaded, failed, restore_focus=False)
+
+    def focus_after_page(self, edit_focus):
+        page, index = self.current_page, self.index
+        if index < 0:
+            control = self.next_page if self.next_page.IsEnabled() else self.prev_page
+            if not control.IsEnabled():
+                control = self.filter
+            message = page.range_label()
+        else:
+            control = self.target if edit_focus else self.unit_list
+            # Si el foco ya estaba ahí, el lector podría no recibir un evento
+            # nativo de foco nuevo. En ese caso leer la etiqueta completa.
+            same_focus = wx.Window.FindFocus() is control
+            name = "Campo de traducción" if edit_focus else "Lista de cadenas"
+            if same_focus:
+                message = f"{name}. Cadena {self.pending.label(page, index)}"
+            else:
+                # El control nativo anuncia su contenido al recibir foco.
+                # Añadir solo la ubicación global, sin repetir toda la cadena.
+                message = f"{name}. Cadena {page.position_label(index)}."
+        self.focus(control)
+
+        def speak():
+            # No anunciar una ubicación antigua si el usuario siguió navegando
+            # antes de que el lector pudiera recibir la notificación.
+            if (self.closing or self.busy or self.current_page is not page
+                    or self.index != index or wx.Window.FindFocus() is not control):
+                return
+            self.reader_feedback.speak(message)
+
+        # Dejar que se procesen primero los eventos nativos de foco y selección.
+        wx.CallLater(150, speak)
 
     def move(self, delta, edit_focus=None, after=None, failed=None):
         if self.busy or self.index < 0:

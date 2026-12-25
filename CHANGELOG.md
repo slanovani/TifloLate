@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## 0.1.2 — Foco accesible al cambiar de página
+
+- Anunciar el destino del foco y la posición global de la cadena al cambiar de página con JAWS o NVDA.
+- Cargar las cadenas antes de restaurar el foco; conservar el campo de traducción al avanzar o retroceder entre cadenas de páginas distintas.
+- Evitar anuncios de páginas antiguas si se sigue navegando y mantener la lectura nativa de las flechas.
+
 ## 0.1.1 — Corrección de empaquetado para Windows
 
 - Validar los nombres originales del ZIP, incluso cuando Python normaliza las barras en Windows.

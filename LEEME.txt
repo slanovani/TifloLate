@@ -1,4 +1,4 @@
-TIFLOLATE 0.1.1
+TIFLOLATE 0.1.2
 Cliente de escritorio no oficial para Weblate
 ============================================
 
@@ -30,7 +30,7 @@ El binario que se genere no estará firmado digitalmente.
 ACTUALIZACIONES
 ---------------
 
-La versión 0.1.1 incluye un actualizador. Si vienes de una beta anterior,
+La versión 0.1.2 incluye un actualizador. Si vienes de una beta anterior,
 descarga esta primera versión estable una vez de forma manual.
 Al iniciar, busca actualizaciones en el repositorio oficial de GitHub
 en segundo plano. El menú Ayuda > Buscar actualizaciones permite
@@ -102,6 +102,9 @@ cuenta los resultados del filtro activo. El encabezado indica el rango
 de cadenas de la página. F8 también muestra la posición global. El
 lector de pantalla usa el texto nativo de cada elemento; en algunos
 casos puede anunciar además la posición local propia del control.
+Desde la versión 0.1.2, al pasar de página se anuncia la posición
+global de la cadena y el destino del foco con JAWS o NVDA, sin
+añadir anuncios al recorrido normal con flechas.
 La beta 4 evita volver a seleccionar el elemento ya enfocado al
 recorrer la lista con flechas y evita actualizar innecesariamente sus
 estados y foco. El objetivo es que el lector lea cada cadena una

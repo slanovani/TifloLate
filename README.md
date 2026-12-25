@@ -2,7 +2,7 @@
 
 Cliente de escritorio no oficial para [Weblate](https://weblate.org/), diseñado para trabajar con lectores de pantalla en Windows. Está desarrollado en Python con controles nativos de wxPython. No requiere un navegador para traducir.
 
-**Versión estable: 0.1.1.** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
+**Versión estable: 0.1.2.** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
 
 ## Descargar y comenzar
 
@@ -55,6 +55,8 @@ Si ejecutas el código fuente o una instalación que no admite actualización au
 | F5 | Aplicar filtro / recargar |
 | F8 | Consultar estado y cambios pendientes |
 | F1 | Ayuda |
+
+Al cambiar de página, JAWS o NVDA reciben un anuncio de la ubicación global del foco. La navegación con flechas sigue usando el control nativo.
 
 Los borradores se mantienen únicamente en memoria. Guarda antes de salir o cambiar de traducción. Los envíos se realizan por unidad mediante la API; el lote no constituye una transacción atómica de Weblate.
 

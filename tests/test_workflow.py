@@ -231,6 +231,116 @@ class ListNavigationTests(unittest.TestCase):
         desktop.MainFrame.focus(frame, control)
         control.SetFocus.assert_called_once_with()
 
+    def make_page_frame(self, index=0, focus_in_editor=False):
+        frame = self.make_frame()
+        frame.closing = False
+        frame.index = index
+        frame.current_page = Page(frame.units, 2000, "next", "previous", "", offset=650)
+        frame.reader_feedback = Mock()
+        frame.set_status = Mock()
+        frame.page_text = Mock()
+        frame.focus = Mock()
+        frame.next_page = Mock()
+        frame.prev_page = Mock()
+        frame.filter = Mock()
+        fake_wx.Window.FindFocus.return_value = frame.target if focus_in_editor else frame.unit_list
+        return frame
+
+    def test_pagination_announces_full_label_if_list_already_focused(self):
+        frame = self.make_page_frame(index=1)
+        with patch.object(fake_wx, "CallLater", create=True) as later:
+            desktop.MainFrame.focus_after_page(frame, False)
+            frame.focus.assert_called_once_with(frame.unit_list)
+            frame.reader_feedback.speak.assert_not_called()
+            later.call_args.args[1]()
+        message = frame.reader_feedback.speak.call_args.args[0]
+        self.assertIn("Lista de cadenas. Cadena 652 de 2000.", message)
+        self.assertIn("Second", message)
+        self.assertIn("Segunda", message)
+        frame.reader_feedback.speak.assert_called_once()
+
+    def test_pagination_focus_change_announces_position_without_repeating_contents(self):
+        frame = self.make_page_frame(index=0)
+        with patch.object(fake_wx, "CallLater", create=True) as later:
+            desktop.MainFrame.focus_after_page(frame, True)
+            frame.focus.assert_called_once_with(frame.target)
+            fake_wx.Window.FindFocus.return_value = frame.target
+            later.call_args.args[1]()
+        frame.reader_feedback.speak.assert_called_once_with("Campo de traducción. Cadena 651 de 2000.")
+
+    def test_pagination_pending_announcement_is_cancelled_when_selection_moves(self):
+        frame = self.make_page_frame()
+        with patch.object(fake_wx, "CallLater", create=True) as later:
+            desktop.MainFrame.focus_after_page(frame, False)
+            frame.index = 1
+            later.call_args.args[1]()
+        frame.reader_feedback.speak.assert_not_called()
+
+    def test_pagination_pending_announcement_is_cancelled_when_focus_moves(self):
+        frame = self.make_page_frame()
+        with patch.object(fake_wx, "CallLater", create=True) as later:
+            desktop.MainFrame.focus_after_page(frame, False)
+            fake_wx.Window.FindFocus.return_value = frame.target
+            later.call_args.args[1]()
+        frame.reader_feedback.speak.assert_not_called()
+
+    def test_turn_page_updates_list_before_focusing_and_preserves_editor(self):
+        frame = self.make_page_frame(index=0, focus_in_editor=True)
+        frame.client = Mock()
+        frame.client.page.return_value = Page(frame.units, 2000, "next", "previous", "")
+        order = []
+        frame.show_page = Mock(side_effect=lambda *args, **kwargs: order.append("page"))
+        frame.focus_after_page = Mock(side_effect=lambda *args: order.append("focus"))
+        def run_task(message, work, completed, failed, *, restore_focus):
+            self.assertFalse(restore_focus)
+            completed(work())
+        frame.run_task = run_task
+        desktop.MainFrame.turn_page(frame, -1, select_last=True, edit_focus=True)
+        page, index = frame.show_page.call_args.args
+        self.assertEqual(page.offset, 648)
+        self.assertEqual(index, 1)
+        self.assertFalse(frame.show_page.call_args.kwargs["focus"])
+        frame.focus_after_page.assert_called_once_with(True)
+        self.assertEqual(order, ["page", "focus"])
+
+    def test_empty_page_announces_no_chains(self):
+        frame = self.make_page_frame(index=-1)
+        frame.current_page = Page([], 0, None, None, "")
+        frame.next_page.IsEnabled.return_value = False
+        frame.prev_page.IsEnabled.return_value = False
+        with patch.object(fake_wx, "CallLater", create=True) as later:
+            desktop.MainFrame.focus_after_page(frame, False)
+            frame.focus.assert_called_once_with(frame.filter)
+            fake_wx.Window.FindFocus.return_value = frame.filter
+            later.call_args.args[1]()
+        frame.reader_feedback.speak.assert_called_once_with("Sin cadenas en esta página. Total de resultados: 0.")
+
+    def test_task_with_deferred_focus_restores_original_focus_on_error(self):
+        frame = self.make_page_frame()
+        frame.error = Mock()
+        failed = Mock()
+        completed = Mock()
+        def fail():
+            raise ApiError("Sin conexión")
+        with patch.object(desktop, "Thread", side_effect=lambda target, **kw:
+                          SimpleNamespace(start=target)), patch.object(
+                              fake_wx, "CallAfter", side_effect=lambda fn, *args: fn(*args), create=True):
+            desktop.MainFrame.run_task(frame, "Cargando", fail, completed, failed, restore_focus=False)
+        frame.focus.assert_called_once_with(frame.unit_list)
+        frame.error.assert_called_once_with("Sin conexión")
+        failed.assert_called_once()
+        completed.assert_not_called()
+
+    def test_task_with_deferred_focus_does_not_restore_old_focus_on_success(self):
+        frame = self.make_page_frame()
+        completed = Mock()
+        with patch.object(desktop, "Thread", side_effect=lambda target, **kw:
+                          SimpleNamespace(start=target)), patch.object(
+                              fake_wx, "CallAfter", side_effect=lambda fn, *args: fn(*args), create=True):
+            desktop.MainFrame.run_task(frame, "Cargando", lambda: "result", completed, restore_focus=False)
+        frame.focus.assert_not_called()
+        completed.assert_called_once_with("result")
+
     def test_controls_do_not_repeat_unchanged_enable_or_editable_state(self):
         page = Page([{"id": 1, "source": ["One"], "target": ["Uno"], "state": 20},
                      {"id": 2, "source": ["Two"], "target": ["Dos"], "state": 20},
