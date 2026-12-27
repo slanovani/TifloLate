@@ -20,13 +20,9 @@ public sealed class DraftQueue
         { Discard(u.Id()); return; }
         drafts[u.Id()] = new(original, values.ToArray(), needs, number);
     }
-    public string Label(Page page, int index)
-    {
-        var unit = page.Results[index]; var d = Get(unit.Id());
-        if (d == null) return page.Label(index);
-        var preview = unit.Clone(); preview["target"] = Data.Array(d.Values);
-        return $"{page.Position(index)}. Borrador sin guardar. {Data.Label(preview)}";
-    }
+    public ChainListEntry Entry(Page page, int index) =>
+        ChainListEntry.Create(page, index, Get(page.Results[index].Id()));
+    public string Label(Page page, int index) => Entry(page, index).AccessibleText;
 }
 public sealed class BatchResult
 {

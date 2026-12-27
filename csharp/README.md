@@ -1,7 +1,7 @@
 # TifloLate — migración a C#
 
-Versión estable 0.2.0, **Windows Forms / .NET 10**, para Windows x64.
-Primera versión estable en C#, tras las pruebas de la beta por el usuario.
+Versión estable 0.2.1, **Windows Forms / .NET 10**, para Windows x64.
+Cliente de escritorio en C#, tras las pruebas de la primera versión estable por el usuario.
 La versión Python queda disponible en la etiqueta v0.1.2 y en el historial.
 
 ## Compilar y probar
@@ -26,7 +26,7 @@ sin realizar conexiones.
   de proyecto, componente e idioma, con búsqueda; desconexión y modo demostración.
 - La sesión conserva el nombre de credencial WinCred y el respaldo DPAPI de la
   versión Python (mismo usuario de Windows). No almacena tokens en texto plano.
-- Lista nativa con posición global, estado, texto original y traducción, incluso
+- Lista nativa con texto visual sin posiciones y nombre accesible con posición global, salto circular por letra o número inicial del original, estado, texto original y traducción, incluso
   plurales; contexto, notas, validaciones y filtros. Protección de estados de
   aprobación y solo lectura.
 - Borradores por componente e idioma, persistentes entre páginas y filtros
@@ -46,7 +46,7 @@ sin realizar conexiones.
 
 ## Instalación y actualización
 
-En una instalación portátil de TifloLate 0.1.2 o 0.2.0-beta.1, guarda los
+En una instalación portátil de TifloLate 0.1.2, 0.2.0-beta.1 o 0.2.0, guarda los
 borradores y elige Ayuda > Buscar actualizaciones. De forma alternativa,
 descarga el ZIP oficial, extrae todo su contenido y abre TifloLate.exe.
 No se requiere Python ni instalar .NET. No debe ejecutarse desde el ZIP.

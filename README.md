@@ -2,13 +2,13 @@
 
 Cliente de escritorio no oficial para [Weblate](https://weblate.org/), diseñado para trabajar con lectores de pantalla en Windows. Está desarrollado en C# con controles nativos de Windows Forms sobre .NET 10. No requiere un navegador para traducir.
 
-**Versión estable: 0.2.0 (primera versión estable en C#).** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
+**Versión estable: 0.2.1.** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
 
 ## Descargar y comenzar
 
 En la sección [Releases](https://github.com/slanovani/TifloLate/releases) encontrarás las versiones disponibles. Descarga el ZIP de Windows x64, extrae todo su contenido y abre `TifloLate.exe` desde la carpeta extraída. La distribución es autónoma: no necesitas instalar Python ni .NET. Conserva todos los archivos de la carpeta. El binario no está firmado digitalmente.
 
-Si ya utilizas TifloLate 0.1.2 (Python) o 0.2.0 beta 1 (C#), puedes actualizar desde **Ayuda > Buscar actualizaciones**, sin perder la sesión recordada ni las preferencias. Guarda todos tus borradores y cierra otras instancias antes de actualizar.
+Si ya utilizas TifloLate 0.1.2 (Python), 0.2.0 beta 1 o 0.2.0 (C#), puedes actualizar desde **Ayuda > Buscar actualizaciones**, sin perder la sesión recordada ni las preferencias. Guarda todos tus borradores y cierra otras instancias antes de actualizar.
 
 Para desarrollar con el código fuente en Windows, instala el SDK de .NET 10 y ejecuta `dotnet run --project csharp/App/TifloLate.csproj -c Release`. Encontrarás las instrucciones de desarrollo en [csharp/README.md](csharp/README.md). El código Python anterior permanece en [v0.1.2](https://github.com/slanovani/TifloLate/tree/v0.1.2).
 
@@ -16,7 +16,7 @@ Para iniciar sesión necesitas la URL base del servidor Weblate (incluido el sub
 
 ## Características
 
-- Lista de cadenas con posición global, estado, texto original y traducción. Navegación por teclado y paginación.
+- Lista de cadenas con texto original, traducción y estado. El lector de pantalla recibe la posición global, sin mostrarla en cada elemento. Navegación por teclado, paginación y salto por letra o número inicial del original en la página actual.
 - Edición de cadenas simples y plurales; filtros y búsqueda mediante la API REST de Weblate.
 - Borradores en memoria: traduce varias cadenas y guarda todos los cambios del componente e idioma actuales con Ctrl+S.
 - Resumen de guardado confirmado mediante el lector compatible activo, o diálogo nativo, incluyendo resultados parciales y errores.

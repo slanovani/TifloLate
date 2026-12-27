@@ -44,7 +44,11 @@ jobs:
         shell: pwsh
         run: |
           $p = Start-Process -FilePath (Resolve-Path dist/TifloLate/TifloLate.exe) -ArgumentList '--smoke-test' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "La prueba del formulario falló con código $($p.ExitCode)" }
+          if ($p.ExitCode -ne 0) {
+            $log = Join-Path ([System.IO.Path]::GetTempPath()) 'TifloLate-smoke-test.log'
+            if (Test-Path $log) { Get-Content $log }
+            throw "La prueba del formulario falló con código $($p.ExitCode)"
+          }
       - name: Empaquetar distribución
         shell: pwsh
         run: |

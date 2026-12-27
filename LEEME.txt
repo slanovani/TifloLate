@@ -1,7 +1,7 @@
-TIFLOLATE 0.2.0
+TIFLOLATE 0.2.1
 ===============
 
-Primera versión estable en C# (Windows Forms y .NET 10).
+Versión estable en C# (Windows Forms y .NET 10).
 Cliente de escritorio no oficial para Weblate. Licencia MIT.
 
 INSTALACIÓN
@@ -14,7 +14,7 @@ y abre TifloLate.exe. No necesitas instalar Python ni .NET. No ejecutes el
 programa dentro del ZIP ni separes los archivos de distribución.
 Los ejecutables no tienen firma Authenticode.
 
-ACTUALIZAR DESDE 0.1.2 O 0.2.0 BETA 1
+ACTUALIZAR DESDE 0.1.2, 0.2.0 BETA 1 O 0.2.0
 -------------------------------------
 Guarda tus cambios con Ctrl+S y cierra otras instancias de TifloLate.
 En el menú Ayuda, elige Buscar actualizaciones. Lee las notas, acepta la
@@ -49,9 +49,13 @@ es el mismo y ambas versiones comparten la sesión recordada.
 
 TRADUCIR
 --------
-Usa F6 para ir a la lista de cadenas. La lista comienza por la posición
-global, seguida del estado, texto original y traducción. Las formas
-plurales se identifican individualmente. F7 enfoca el original y F9
+Usa F6 para ir a la lista de cadenas. En pantalla cada elemento comienza
+por el original, seguido de su traducción y estado. El lector recibe la
+posición global, que no se dibuja en la lista. Pulsa una letra o número
+para saltar a la siguiente cadena cuyo original empiece por ese carácter.
+Repite la tecla para recorrer otras coincidencias de la página actual;
+la búsqueda vuelve al inicio al llegar al final. No distingue mayúsculas
+y minúsculas. Las formas plurales se identifican individualmente. F7 enfoca el original y F9
 la traducción; ambos tienen etiquetas accesibles. Puedes consultar las
 notas, contexto, estado y formas plurales con Tab y Mayús+Tab.
 Navega por la lista con las flechas. Ctrl+AvPág/RePág permite ir a la
@@ -86,6 +90,7 @@ Ctrl+L: conectar o desconectar.
 Ctrl+O: abrir traducción.
 Ctrl+D: modo de demostración sin conexión.
 F6 o Alt+1: lista de cadenas.
+Letra o número con foco en la lista: salto por inicial del original.
 F7: original.
 F8: estado y posición global.
 F9 o Alt+2: campo de traducción.

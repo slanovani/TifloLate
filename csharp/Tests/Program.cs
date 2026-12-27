@@ -38,6 +38,25 @@ var translation = (await demo.Translations(component))[0];
 var page = await demo.Units(translation, 0, "");
 Check(page.Results.Count == 4 && page.Count == 7, "página de demostración");
 Check(page.Label(0).Contains("1 de 7") && page.Label(0).Contains("Original: Open file") && page.Label(0).Contains("sin traducción"), "posición global y etiqueta accesible");
+var entry = ChainListEntry.Create(page, 0);
+Check(entry.VisibleText.StartsWith("Open file") && entry.VisibleText.Contains("Traducción: sin traducción") &&
+    !entry.VisibleText.Contains("1 de 7") && entry.ToString().Contains("1 de 7"), "texto visual sin posición; nombre accesible global");
+var initialsPage = new Page([
+    new JsonObject { ["id"] = 101L, ["source"] = "  Ábrir", ["target"] = "Prueba", ["state"] = 20 },
+    new JsonObject { ["id"] = 102L, ["source"] = "2 items", ["target"] = "", ["state"] = 0 },
+    new JsonObject { ["id"] = 103L, ["source"] = "Apple", ["target"] = "Manzana", ["state"] = 20 },
+    new JsonObject { ["id"] = 104L, ["source"] = Data.Array(["Another", "Others"]), ["target"] = Data.Array(["Otro","Otros"]), ["state"] = 20 }
+], 2000, null, null, "", 700);
+var entries = initialsPage.Results.Select((_, i) => ChainListEntry.Create(initialsPage, i)).ToArray();
+Check(ChainListEntry.FindNext(entries, -1, 'a') == 0, "inicial con espacio y acento");
+Check(ChainListEntry.FindNext(entries, 0, 'A') == 2, "siguiente coincidencia, sin distinguir mayúsculas");
+Check(ChainListEntry.FindNext(entries, 2, 'a') == 3 && entries[3].VisibleText.StartsWith("Another"), "primera forma plural");
+Check(ChainListEntry.FindNext(entries, 3, 'a') == 0, "vuelta circular al inicio");
+Check(ChainListEntry.FindNext(entries, 0, '2') == 1, "inicial numérica del original, no del índice");
+Check(ChainListEntry.FindNext(entries, 1, '7') == -1, "no buscar en la posición accesible");
+Check(ChainListEntry.FindNext(entries, 1, 'm') == -1, "no buscar en la traducción");
+Check(ChainListEntry.FindNext(entries, 1, 'z') == -1 && ChainListEntry.FindNext([], -1, 'z') == -1, "sin coincidencia y lista vacía");
+Check(entries[2].AccessibleText.StartsWith("703 de 2000.") && entries[2].VisibleText.StartsWith("Apple"), "posición global de otra página");
 var next = page.Adjacent(await demo.GetPage(page.Next!), 1);
 Check(next.Position(0) == "5 de 7" && next.Position(2) == "7 de 7", "página siguiente");
 Check(next.Adjacent(await demo.GetPage(next.Previous!), -1).Position(3) == "4 de 7", "página anterior");
@@ -53,6 +72,9 @@ var queue = new DraftQueue();
 queue.Stage(page.Results[0], ["Abrir"], false, 2);
 queue.Stage(page.Results[3], ["%d archivo", "%d archivos"], false, 2);
 Check(queue.Count == 2 && queue.Label(page, 0).Contains("Borrador sin guardar") && queue.Label(page, 0).Contains("Abrir"), "borradores y etiqueta");
+var draftEntry = queue.Entry(page, 0);
+Check(draftEntry.VisibleText.StartsWith("Open file") && draftEntry.VisibleText.Contains("Borrador sin guardar") && !draftEntry.VisibleText.Contains("1 de 7") &&
+    draftEntry.AccessibleText.Contains("1 de 7") && draftEntry.AccessibleText.Contains("Abrir"), "borrador sin posición visible y con traducción accesible");
 queue.Stage(page.Results[0], [""], false, 2);
 Check(queue.Count == 1, "revertir elimina borrador");
 queue.Stage(page.Results[0], ["Abrir"], false, 2);

@@ -78,7 +78,7 @@ public static class Data
 public sealed record Page(List<JsonObject> Results, int Count, string? Next, string? Previous, string Url, int Offset = 0)
 {
     public string Position(int index) => $"{Offset + index + 1} de {Count}";
-    public string Label(int i) => $"{Position(i)}. {Data.Label(Results[i])}";
+    public string Label(int i) => ChainListEntry.Create(this, i).AccessibleText;
     public string Range => Results.Count == 0 ? $"Sin cadenas en esta página. Total de resultados: {Count}."
         : $"Cadenas {Offset + 1} a {Offset + Results.Count} de {Count} resultados.";
     public Page Adjacent(Page page, int direction) => page with { Offset = direction switch

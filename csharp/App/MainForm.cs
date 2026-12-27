@@ -24,7 +24,7 @@ internal sealed class MainForm : Form
     private readonly TextBox search = Dialogs.Textbox("Buscar cadenas"),
         source = Dialogs.Textbox("Texto original, solo lectura", true, true), context = Dialogs.Textbox("Contexto y notas, solo lectura", true, true),
         target = Dialogs.Textbox("Traducción editable", false, true);
-    private readonly ListBox list = new() { Dock = DockStyle.Fill, AccessibleName = "Cadenas de traducción", HorizontalScrollbar = true, IntegralHeight = false };
+    private readonly ChainListBox list = new() { Dock = DockStyle.Fill };
     private readonly ComboBox forms = new() { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = "Forma de traducción", Dock = DockStyle.Fill };
     private readonly CheckBox needs = new() { Text = "&Necesita edición", AutoSize = true };
     private readonly ToolStripStatusLabel status = new() { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
@@ -150,7 +150,7 @@ internal sealed class MainForm : Form
     private void Info(string message, string title = "TifloLate") => MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
     private void Error(string message) { SetStatus("Error. " + message); MessageBox.Show(this, message, "TifloLate: error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     private bool Confirm(string message, string title) => MessageBox.Show(this, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
-    private void ReadStatus() => Info($"{lastStatus}\n{(HasUnit ? detail.Text + "\n" : "")}Borradores pendientes: {pending.Count}.", "Estado");
+    private void ReadStatus() => Info($"{lastStatus}\n{(HasUnit ? $"Cadena {page!.Position(index)}. {detail.Text}\n" : "")}{(page != null ? page.Range + "\n" : "")}Borradores pendientes: {pending.Count}.", "Estado");
     private void FocusControl(Control c) { if (!busy && c.Enabled && !c.Focused) c.Focus(); }
     private Control? CurrentFocus()
     {
@@ -205,9 +205,9 @@ internal sealed class MainForm : Form
     private void RefreshRow(int i)
     {
         if (page == null || i < 0 || i >= page.Results.Count || i >= list.Items.Count) return;
-        var label = pending.Label(page, i); if (Equals(list.Items[i], label)) return;
+        var label = pending.Entry(page, i); if (Equals(list.Items[i], label)) return;
         bool previous = loading; loading = true;
-        try { int selected = list.SelectedIndex; list.Items[i] = label; if (list.SelectedIndex != selected) list.SelectedIndex = selected; }
+        try { int selected = list.SelectedIndex; list.Items[i] = label; if (list.SelectedIndex != selected) list.SelectedIndex = selected; list.UpdateHorizontalExtent(); }
         finally { loading = previous; }
     }
     private void Reset(IWeblate? next)
@@ -296,13 +296,14 @@ internal sealed class MainForm : Form
         loading = true; page = p; list.BeginUpdate();
         try
         {
-            list.Items.Clear(); list.Items.AddRange(p.Results.Select((_, i) => (object)pending.Label(p, i)).ToArray());
+            list.Items.Clear(); list.Items.AddRange(p.Results.Select((_, i) => (object)pending.Entry(p, i)).ToArray());
+            list.UpdateHorizontalExtent();
             index = p.Results.Count == 0 ? -1 : Math.Clamp(position, 0, p.Results.Count - 1);
             if (list.SelectedIndex != index) list.SelectedIndex = index;
-            range.Text = p.Range;
+            range.Text = p.Results.Count == 0 ? "Sin cadenas en esta página" : "Página de resultados";
         }
         finally { list.EndUpdate(); loading = false; }
-        ShowUnit(index); SetStatus(p.Range);
+        ShowUnit(index); SetStatus(p.Results.Count == 0 ? "Sin cadenas en esta página." : "Página cargada.");
     }
     private void ShowUnit(int i)
     {
@@ -330,7 +331,7 @@ internal sealed class MainForm : Form
         }
         finally { loading = false; RefreshControls(); }
     }
-    private void RefreshDetail() { if (HasUnit) detail.Text = $"Cadena {page!.Position(index)}. {Data.StateName(Unit)}." + (!Data.Editable(Unit) ? " No editable." : "") + (Dirty ? " Cambios sin guardar." : ""); }
+    private void RefreshDetail() { if (HasUnit) detail.Text = $"{Data.StateName(Unit)}." + (!Data.Editable(Unit) ? " No editable." : "") + (Dirty ? " Cambios sin guardar." : ""); }
     private void OnSelection()
     {
         if (loading || busy || list.SelectedIndex < 0 || list.SelectedIndex == index) return;
@@ -463,6 +464,9 @@ internal sealed class MainForm : Form
         if (busy) { e.Cancel = true; SetStatus("Espera a que termine la operación antes de cerrar."); return; }
         Stage(); if (!DiscardOk()) { e.Cancel = true; return; } closing = true;
     }
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+    private void TestKey(char initial) => SendMessage(list.Handle, 0x0102, (IntPtr)initial, (IntPtr)1);
     // Prueba sin red ni diálogos, invocada únicamente por CI.
     internal void SmokeTest()
     {
@@ -470,20 +474,45 @@ internal sealed class MainForm : Form
         var p = demo.Units(translation, 0, "").GetAwaiter().GetResult();
         ShowPage(p, 0);
         if (index != 0 || list.Items.Count != 4 || !list.Items[0]!.ToString()!.Contains("1 de 7")) throw new InvalidOperationException("Lista inicial");
+        _ = list.Handle;
+        if (list.Items[0] is not ChainListEntry entry || !entry.VisibleText.StartsWith("Open file") || entry.VisibleText.Contains("1 de 7") ||
+            detail.Text.Contains("1 de 7") || range.Text.Contains("de 7"))
+            throw new InvalidOperationException("Separación de texto visual y accesible");
+        string? name = list.AccessibilityObject.GetChild(0)?.Name;
+        if (name == null || !name.Contains("1 de 7") || !name.Contains("Original: Open file"))
+            throw new InvalidOperationException("Nombre accesible nativo: " + name);
         target.Text = "Abrir archivo";
         if (pending.Count != 1 || pending.Get(1)?.Values[0] != "Abrir archivo") throw new InvalidOperationException("Borrador");
-        list.SelectedIndex = 1;
-        if (index != 1 || target.Text != "Guardar cambios") throw new InvalidOperationException("Navegación");
+        TestKey('s');
+        if (index != 1 || target.Text != "Guardar cambios") throw new InvalidOperationException("Búsqueda por inicial");
+        TestKey('O');
+        if (index != 0 || target.Text != "Abrir archivo") throw new InvalidOperationException("Búsqueda circular y borrador");
+        TestKey('z');
+        if (index != 0) throw new InvalidOperationException("La búsqueda sin coincidencias cambió la selección");
         var next = p.Adjacent(demo.GetPage(p.Next!).GetAwaiter().GetResult(), 1);
         ShowPage(next, 0);
         if (!list.Items[0]!.ToString()!.Contains("5 de 7") || pending.Count != 1 || !target.ReadOnly) throw new InvalidOperationException("Paginación");
         ShowPage(p, 0);
         if (target.Text != "Abrir archivo") throw new InvalidOperationException("Restauración del borrador");
+        pending.Clear();
+        var digits = new Page([
+            new JsonObject { ["id"] = 101L, ["source"] = "1 option", ["target"] = "", ["state"] = 0 },
+            new JsonObject { ["id"] = 102L, ["source"] = "2 options", ["target"] = "", ["state"] = 0 },
+            new JsonObject { ["id"] = 103L, ["source"] = "1 more option", ["target"] = "", ["state"] = 0 }
+        ], 2000, null, null, "", 700);
+        ShowPage(digits, 0);
+        TestKey('1');
+        if (index != 2 || list.AccessibilityObject.GetChild(2)?.Name?.Contains("703 de 2000") != true)
+            throw new InvalidOperationException("Búsqueda numérica y posición global");
+        TestKey('1');
+        if (index != 0) throw new InvalidOperationException("Búsqueda numérica circular");
+        TestKey('2');
+        if (index != 1) throw new InvalidOperationException("Segunda inicial numérica");
         pending.Clear(); closing = true;
     }
     private void Help()
     {
         Dialogs.ReadText(this, "Ayuda de TifloLate", "Atajos de teclado",
-            "Ctrl+L: conectar o desconectar. Ctrl+O: abrir traducción. Ctrl+D: demostración.\r\nF6 o Alt+1: lista de cadenas. F7: original. F8: estado. F9 o Alt+2: traducción.\r\nCtrl+S: guardar todos los borradores. Ctrl+Enter: guardar todos y avanzar.\r\nCtrl+AvPág / RePág: cadena siguiente / anterior.\r\nCtrl+Mayús+AvPág / RePág: página siguiente / anterior.\r\nCtrl+Alt+AvPág / RePág: forma plural siguiente / anterior.\r\nF5: aplicar filtro o recargar. Usa Tab y Mayús+Tab para navegar.\r\n\r\nCrea una clave API en tu perfil de Weblate. Puedes traducir varias cadenas y navegar sin guardar. Ctrl+S guarda el lote. Los borradores se mantienen en memoria hasta guardarlos.");
+            "Ctrl+L: conectar o desconectar. Ctrl+O: abrir traducción. Ctrl+D: demostración.\r\nF6 o Alt+1: lista de cadenas. En la lista, pulsa una letra o número para saltar al original que empiece por ese carácter. F7: original. F8: estado. F9 o Alt+2: traducción.\r\nCtrl+S: guardar todos los borradores. Ctrl+Enter: guardar todos y avanzar.\r\nCtrl+AvPág / RePág: cadena siguiente / anterior.\r\nCtrl+Mayús+AvPág / RePág: página siguiente / anterior.\r\nCtrl+Alt+AvPág / RePág: forma plural siguiente / anterior.\r\nF5: aplicar filtro o recargar. Usa Tab y Mayús+Tab para navegar.\r\n\r\nCrea una clave API en tu perfil de Weblate. Puedes traducir varias cadenas y navegar sin guardar. Ctrl+S guarda el lote. Los borradores se mantienen en memoria hasta guardarlos.");
     }
 }

@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 0.2.1 — Navegación por iniciales y posición accesible
+
+- Con el foco en la lista, pulsa una letra o número para saltar a la siguiente cadena cuyo texto original comienza por ese carácter. Las coincidencias se recorren de forma circular dentro de la página.
+- Se separa el texto visual del nombre accesible: el original, la traducción y el estado se muestran sin numeración; el lector de pantalla sigue recibiendo la posición global.
+- Se conserva el anuncio nativo de las flechas y del salto por iniciales, sin agregar una segunda notificación por cada selección.
+- F8 conserva la consulta explícita de la posición y del rango de la página.
+
 ## 0.2.0 — Primera versión estable en C#
 
 - Migración completa del cliente y su actualizador a C# con Windows Forms y .NET 10.
