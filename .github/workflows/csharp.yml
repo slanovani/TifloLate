@@ -1,0 +1,52 @@
+name: TifloLate C# - pruebas y compilación Windows
+on:
+  push:
+    branches: [csharp-migration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pruebas del núcleo C#
+        run: dotnet run --project csharp/Tests/TifloLate.Tests.csproj -c Release
+      - name: Publicar aplicación autónoma
+        run: dotnet publish csharp/App/TifloLate.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -o dist/TifloLate
+      - name: Publicar actualizador autónomo
+        run: dotnet publish csharp/Updater/TifloLateUpdater.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -o dist/TifloLate
+      - name: Prueba de humo del formulario
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/TifloLate/TifloLate.exe) -ArgumentList '--smoke-test' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "La prueba del formulario falló con código $($p.ExitCode)" }
+      - name: Empaquetar distribución compatible
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content csharp/Directory.Build.props)).Project.PropertyGroup.Version
+          $stage = 'dist/TifloLate'
+          New-Item -ItemType Directory -Force "$stage/_internal" | Out-Null
+          Set-Content "$stage/_internal/README.txt" 'Reservado para compatibilidad con el actualizador de TifloLate.'
+          Set-Content -Encoding utf8NoBOM "$stage/tiflolate-version.txt" $version
+          Copy-Item LICENSE "$stage/LICENSE"
+          Copy-Item csharp/README.md "$stage/LEEME.md"
+          $zip = "TifloLate-v$version-Windows-x64.zip"
+          python -m zipfile -c $zip $stage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Validación estricta del paquete con el actualizador de la versión 0.1.2.
+          python -c "from updates import extract_package; import tempfile,pathlib; root=pathlib.Path(tempfile.mkdtemp()); extract_package(r'$zip', root/'verified', '$version')"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $size = (Get-Item $zip).Length
+          if ($size -gt 300MB) { throw 'ZIP supera el límite del actualizador 0.1.2' }
+          Get-FileHash $zip -Algorithm SHA256
+          "ARCHIVE=$zip" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TifloLate-CSharp-Windows-x64
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
