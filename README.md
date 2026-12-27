@@ -1,19 +1,16 @@
 # TifloLate
 
-Cliente de escritorio no oficial para [Weblate](https://weblate.org/), diseñado para trabajar con lectores de pantalla en Windows. Está desarrollado en Python con controles nativos de wxPython. No requiere un navegador para traducir.
+Cliente de escritorio no oficial para [Weblate](https://weblate.org/), diseñado para trabajar con lectores de pantalla en Windows. Está desarrollado en C# con controles nativos de Windows Forms sobre .NET 10. No requiere un navegador para traducir.
 
-**Versión estable: 0.1.2.** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
+**Versión estable: 0.2.0 (primera versión estable en C#).** Las pruebas reales con lectores de pantalla y distintos servidores siguen siendo especialmente bienvenidas.
 
 ## Descargar y comenzar
 
-En la sección [Releases](https://github.com/slanovani/TifloLate/releases) encontrarás las versiones disponibles. Para migrar desde una beta anterior, descarga esta versión una vez de forma manual. Si está disponible el paquete de Windows x64, extrae todo el ZIP y abre `TifloLate.exe`. Conserva todos los archivos de la carpeta: el ejecutable necesita sus dependencias. El binario no está firmado digitalmente.
+En la sección [Releases](https://github.com/slanovani/TifloLate/releases) encontrarás las versiones disponibles. Descarga el ZIP de Windows x64, extrae todo su contenido y abre `TifloLate.exe` desde la carpeta extraída. La distribución es autónoma: no necesitas instalar Python ni .NET. Conserva todos los archivos de la carpeta. El binario no está firmado digitalmente.
 
-También puedes ejecutar el código fuente:
+Si ya utilizas TifloLate 0.1.2 (Python) o 0.2.0 beta 1 (C#), puedes actualizar desde **Ayuda > Buscar actualizaciones**, sin perder la sesión recordada ni las preferencias. Guarda todos tus borradores y cierra otras instancias antes de actualizar.
 
-1. Descarga y extrae el código de la release.
-2. Instala [Python 3.12 de 64 bits](https://www.python.org/downloads/windows/) (3.11 también es una opción).
-3. Ejecuta `iniciar.bat`. En la primera ejecución prepara el entorno y descarga las dependencias.
-4. Pulsa **Ctrl+D** para probar el modo de demostración, o **Ctrl+L** para conectarte a tu servidor Weblate.
+Para desarrollar con el código fuente en Windows, instala el SDK de .NET 10 y ejecuta `dotnet run --project csharp/App/TifloLate.csproj -c Release`. Encontrarás las instrucciones de desarrollo en [csharp/README.md](csharp/README.md). El código Python anterior permanece en [v0.1.2](https://github.com/slanovani/TifloLate/tree/v0.1.2).
 
 Para iniciar sesión necesitas la URL base del servidor Weblate (incluido el subdirectorio, si lo usa) y una clave API de tu cuenta. Si te autenticas en Weblate con GitHub, obtén la clave API desde tu perfil de Weblate; no introduzcas tu contraseña de GitHub en TifloLate.
 
@@ -62,17 +59,20 @@ Los borradores se mantienen únicamente en memoria. Guarda antes de salir o camb
 
 ## Desarrollo y pruebas
 
-Para compilar en Windows, ejecuta `compilar_exe.bat`. La salida será `dist\TifloLate\TifloLate.exe`, con sus dependencias. GitHub Actions también puede compilar y adjuntar un ZIP de Windows x64 al publicar una release.
+En Windows, instala el SDK de .NET 10 y ejecuta las pruebas desde la raíz:
 
-Ejecuta las pruebas automatizadas desde la raíz:
-
-```console
-python -m unittest discover -s tests -v
+```powershell
+dotnet run --project csharp/Tests/TifloLate.Tests.csproj -c Release
+dotnet run --project csharp/App/TifloLate.csproj -c Release
 ```
 
-Las pruebas automatizadas incluyen la API, los borradores, las sesiones, la navegación accesible y el actualizador (integridad, formato del ZIP, selección de versiones y restauración). Las pruebas de interfaz, de lectores de pantalla y de credenciales utilizan simulaciones. La actualización real entre dos versiones compiladas y el comportamiento de JAWS y NVDA requieren validación práctica.
+GitHub Actions compila la aplicación y el actualizador autónomos para Windows x64,
+ejecuta pruebas del núcleo y del formulario, comprueba la compatibilidad del ZIP
+con el actualizador de la versión 0.1.2 y adjunta el paquete a la publicación.
+La migración se probó con el lector de pantalla del usuario. Las pruebas reales
+en distintas configuraciones de JAWS, NVDA y Windows siguen siendo bienvenidas.
 
-Para instrucciones completas, solución de problemas, otros atajos y pruebas de accesibilidad, consulta [LEEME.txt](LEEME.txt).
+Consulta [LEEME.txt](LEEME.txt) para instrucciones de instalación y uso.
 
 ## Colaborar
 

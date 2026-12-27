@@ -2,6 +2,19 @@ using System.IO.Compression;
 using System.Net;
 using System.Text.Json.Nodes;
 using TifloLate.Core;
+// Comprobar también el ZIP real generado por CI con el actualizador de C#.
+if (args.Length == 3 && args[0] == "--validate-package")
+{
+    var temporary = Path.Combine(Path.GetTempPath(), "tiflolate-package-" + Guid.NewGuid().ToString("N"));
+    try
+    {
+        var folder = Updates.Extract(args[1], temporary, args[2]);
+        if (!Updates.ValidateInstall(folder, args[2])) throw new Exception("Paquete real no válido.");
+        Console.WriteLine("Paquete real validado con el actualizador de C#.");
+    }
+    finally { if (Directory.Exists(temporary)) Directory.Delete(temporary, true); }
+    return;
+}
 int total = 0;
 void Check(bool condition, string name)
 {
@@ -77,6 +90,7 @@ await ThrowsAsync<ApiError>(async () => { await redirect.Projects(); }, "no segu
 
 Check(Updates.VersionKey("0.2.0-beta.1").CompareTo(Updates.VersionKey("v0.1.2")) > 0, "semver migración");
 Check(Updates.VersionKey("0.2.0").CompareTo(Updates.VersionKey("0.2.0-rc.1")) > 0, "semver estable");
+Check(Environment.GetEnvironmentVariable("APP_VERSION") is not string expectedVersion || BuildInfo.Version == expectedVersion, "versión de distribución");
 Throws<UpdateError>(() => Updates.VersionKey("1.0"), "semver inválida");
 JsonObject ReleaseJson(string tag, bool beta, string digest = "") => new()
 {
@@ -90,6 +104,9 @@ JsonObject ReleaseJson(string tag, bool beta, string digest = "") => new()
 var releases = new JsonArray(ReleaseJson("v0.2.0-beta.1", true), ReleaseJson("v0.1.3", false), ReleaseJson("v1.0.0", false, "invalid"));
 Check(Updates.SelectRelease(releases, "0.1.2", false)?.Tag == "v0.1.3", "estable excluye beta y digest inválido");
 Check(Updates.SelectRelease(releases, "0.1.2", true)?.Tag == "v0.2.0-beta.1", "canal beta");
+var stable = new JsonArray(ReleaseJson("v0.2.0", false));
+Check(Updates.SelectRelease(stable, "0.1.2", false)?.Tag == "v0.2.0", "actualización de Python a C# estable");
+Check(Updates.SelectRelease(stable, "0.2.0-beta.1", false)?.Tag == "v0.2.0", "actualización de beta C# a C# estable");
 Check(!Updates.ValidPart("..") && !Updates.ValidPart("CON.txt") && !Updates.ValidPart("a\\b") && !Updates.ValidPart("x.") && Updates.ValidPart("archivo.txt"), "nombres ZIP Windows");
 var tmp = Path.Combine(Path.GetTempPath(), "tiflolate-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(tmp);
 try

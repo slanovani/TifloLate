@@ -43,7 +43,7 @@ internal sealed class MainForm : Form
         connect.Click += async (_, _) => await ToggleConnection(); open.Click += async (_, _) => await OpenTranslation();
         filterButton.Click += async (_, _) => await ApplyFilter(); search.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await ApplyFilter(); } };
         prevPage.Click += async (_, _) => await TurnPage(-1); nextPage.Click += async (_, _) => await TurnPage(1);
-        prevUnit.Click += async (_, _) => await Move(-1); nextUnit.Click += async (_, _) => await Move(1);
+        prevUnit.Click += async (_, _) => await MoveUnit(-1); nextUnit.Click += async (_, _) => await MoveUnit(1);
         save.Click += async (_, _) => await Save();
         list.SelectedIndexChanged += (_, _) => OnSelection();
         target.TextChanged += (_, _) => { if (!loading && !busy && HasUnit && Data.Editable(Unit)) { draft[formIndex] = target.Text.Replace("\r\n", "\n"); Stage(); RefreshDetail(); } };
@@ -76,7 +76,7 @@ internal sealed class MainForm : Form
         Add(traduc, "&Guardar todos los cambios", () => Save(), Keys.Control | Keys.S);
         Add(traduc, "Guardar todos y avanzar", () => Save(true), Keys.Control | Keys.Enter);
         Add(traduc, "Descartar borrador de esta cadena", Sync(DiscardCurrent)); Add(traduc, "Descartar todos los borradores", Sync(DiscardAll));
-        Add(traduc, "Cadena &anterior", () => Move(-1), Keys.Control | Keys.PageUp); Add(traduc, "Cadena &siguiente", () => Move(1), Keys.Control | Keys.PageDown);
+        Add(traduc, "Cadena &anterior", () => MoveUnit(-1), Keys.Control | Keys.PageUp); Add(traduc, "Cadena &siguiente", () => MoveUnit(1), Keys.Control | Keys.PageDown);
         Add(traduc, "Página anterior", () => TurnPage(-1), Keys.Control | Keys.Shift | Keys.PageUp);
         Add(traduc, "Página siguiente", () => TurnPage(1), Keys.Control | Keys.Shift | Keys.PageDown);
         Add(traduc, "&Recargar búsqueda", ApplyFilter, Keys.F5);
@@ -93,7 +93,7 @@ internal sealed class MainForm : Form
         Add(help, "&Ayuda de TifloLate", Sync(Help), Keys.F1);
         Add(help, "&Buscar actualizaciones", () => SearchUpdates(true));
         Add(help, "&Preferencias de actualización", Sync(ConfigureUpdates));
-        Add(help, "&Acerca de", Sync(() => Info($"TifloLate {BuildInfo.Version}\nCliente no oficial de Weblate.\nVersión preliminar C# / Windows Forms.", "Acerca de TifloLate")));
+        Add(help, "&Acerca de", Sync(() => Info($"TifloLate {BuildInfo.Version}\nCliente no oficial de Weblate.\nVersión estable. C# / Windows Forms.", "Acerca de TifloLate")));
         menu.Items.AddRange([archivo, traduc, nav, help]); return menu;
     }
     private static string ShortcutText(Keys keys) => new KeysConverter().ConvertToString(keys) ?? "";
@@ -103,7 +103,7 @@ internal sealed class MainForm : Form
         {
             Keys.Control | Keys.L => ToggleConnection, Keys.Control | Keys.O => OpenTranslation, Keys.Control | Keys.D => Demo,
             Keys.Control | Keys.S => () => Save(), Keys.Control | Keys.Enter => () => Save(true),
-            Keys.Control | Keys.PageDown => () => Move(1), Keys.Control | Keys.PageUp => () => Move(-1),
+            Keys.Control | Keys.PageDown => () => MoveUnit(1), Keys.Control | Keys.PageUp => () => MoveUnit(-1),
             Keys.Control | Keys.Shift | Keys.PageDown => () => TurnPage(1), Keys.Control | Keys.Shift | Keys.PageUp => () => TurnPage(-1),
             Keys.F5 => ApplyFilter, _ => null
         };
@@ -265,14 +265,14 @@ internal sealed class MainForm : Form
         List<JsonObject>? projects = null;
         if (await Run("Cargando proyectos…", client.Projects, r => projects = r)) await ChooseProject(projects!);
     }
-    private static string Name(JsonObject n) => $"{n.Text("name")} ({n.Text("slug")})";
+    private static string ProjectLabel(JsonObject n) => $"{n.Text("name")} ({n.Text("slug")})";
     private async Task ChooseProject(List<JsonObject> projects)
     {
         if (client == null || closing) return;
-        var p = Dialogs.Pick(this, "Seleccionar proyecto", projects, Name);
+        var p = Dialogs.Pick(this, "Seleccionar proyecto", projects, ProjectLabel);
         if (p == null) { SetStatus("Selección cancelada."); return; }
         List<JsonObject>? components = null; if (!await Run("Cargando componentes…", () => client.Components(p), r => components = r)) return;
-        var c = Dialogs.Pick(this, "Seleccionar componente", components!, Name); if (c == null) return;
+        var c = Dialogs.Pick(this, "Seleccionar componente", components!, ProjectLabel); if (c == null) return;
         List<JsonObject>? translations = null; if (!await Run("Cargando idiomas…", () => client.Translations(c), r => translations = r)) return;
         var t = Dialogs.Pick(this, "Seleccionar idioma", translations!, Data.Language); if (t == null) return;
         await Run("Cargando cadenas…", () => client.Units(t, 0, ""), result =>
@@ -366,7 +366,7 @@ internal sealed class MainForm : Form
         await Task.Delay(150);
         if (!closing && !busy && ReferenceEquals(page, selectedPage) && selected == index && control.Focused) ReaderFeedback.Speak(control, message);
     }
-    private async Task Move(int delta, bool? edit = null)
+    private async Task MoveUnit(int delta, bool? edit = null)
     {
         if (busy || !HasUnit) return; Stage();
         bool editFocus = edit ?? target.Focused; int pos = index + delta;
@@ -386,7 +386,7 @@ internal sealed class MainForm : Form
     private async Task Save(bool advance = false)
     {
         if (busy || client == null) return; Stage(); var drafts = pending.Snapshot();
-        if (drafts.Length == 0) { SetStatus("No hay borradores que guardar."); if (advance) await Move(1, true); return; }
+        if (drafts.Length == 0) { SetStatus("No hay borradores que guardar."); if (advance) await MoveUnit(1, true); return; }
         int erasures = drafts.Count(d => d.Erases);
         if (erasures > 0 && !Confirm($"{erasures} borradores borrarán traducciones existentes. ¿Guardar todos los cambios?", "Confirmar borrado")) return;
         BatchResult? result = null;
@@ -414,7 +414,7 @@ internal sealed class MainForm : Form
                 "\r\n\r\nLos borradores pendientes siguen en memoria. Usa el filtro Todas y busca id: seguido del número. Si hubo un conflicto, copia el borrador, descártalo, recarga con F5 y vuelve a editar.");
             return;
         }
-        if (advance) await Move(1, true);
+        if (advance) await MoveUnit(1, true);
         SetStatus(summary + (lastFilter != 0 || lastSearch.Length > 0 ? " Pulsa F5 para actualizar los resultados del filtro." : ""));
         await Task.Delay(150);
         if (!closing && !ReaderFeedback.Speak(CurrentFocus() ?? this, summary)) Info(summary, "Confirmación de guardado");

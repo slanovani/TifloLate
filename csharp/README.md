@@ -1,8 +1,8 @@
 # TifloLate — migración a C#
 
-Versión preliminar 0.2.0-beta.1, **Windows Forms / .NET 10**, para Windows x64.
-La versión estable en Python permanece intacta en la rama principal mientras se
-valida el nuevo cliente con lectores de pantalla.
+Versión estable 0.2.0, **Windows Forms / .NET 10**, para Windows x64.
+Primera versión estable en C#, tras las pruebas de la beta por el usuario.
+La versión Python queda disponible en la etiqueta v0.1.2 y en el historial.
 
 ## Compilar y probar
 
@@ -38,16 +38,24 @@ sin realizar conexiones.
   filtrar/recargar, Ctrl+L conectar/desconectar, Ctrl+O abrir, Ctrl+D demostración.
 - Notificaciones accesibles de Windows (UI Automation) y puente JAWS cuando
   está disponible; no se emite aviso manual al recorrer la lista con flechas.
-  La prueba real de voz y braille queda pendiente.
 - Actualizador compatible con el ZIP de Python: misma estructura, nombre,
   versión, digest SHA-256 publicado por GitHub, validación de tamaño/rutas,
   comprobación de versiones estables o preliminares, respaldo y recuperación.
-  La prueba real de actualización Python -> C# deberá hacerse antes de publicar
-  como estable. Los paquetes preliminares no se ofrecen a usuarios del canal estable.
+  El paquete se valida también con el actualizador Python 0.1.2. Los paquetes
+  preliminares solo se ofrecen a quienes activan ese canal.
 
-## Instalación de prueba
+## Instalación y actualización
 
-Extrae el ZIP de Windows en **una carpeta nueva**; no sobrescribas la instalación
-estable. Cierra la aplicación Python antes de probar C# para evitar dos clientes
-usando la misma sesión. Desconectar u olvidar sesión en C# afecta también a la
-sesión recordada de Python, intencionalmente: ambas utilizan el mismo almacén.
+En una instalación portátil de TifloLate 0.1.2 o 0.2.0-beta.1, guarda los
+borradores y elige Ayuda > Buscar actualizaciones. De forma alternativa,
+descarga el ZIP oficial, extrae todo su contenido y abre TifloLate.exe.
+No se requiere Python ni instalar .NET. No debe ejecutarse desde el ZIP.
+
+Las credenciales guardadas y preferencias pertenecen al usuario de Windows,
+no a la instalación; C# usa el mismo almacén que Python. Desconectar u olvidar
+la sesión en cualquiera de las versiones también elimina la sesión recordada
+para la otra. Cierra otras instancias antes de actualizar.
+
+El actualizador comprueba tamaño, SHA-256 y estructura del paquete; conserva
+la instalación anterior e intenta restaurarla si falla el reemplazo o arranque.
+Los ejecutables no están firmados con Authenticode.

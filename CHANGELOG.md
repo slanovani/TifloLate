@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## 0.2.0 — Primera versión estable en C#
+
+- Migración completa del cliente y su actualizador a C# con Windows Forms y .NET 10.
+- Distribución Windows x64 autónoma, sin instalación de Python ni .NET.
+- Conservación de la API Weblate, borradores, guardado por lotes, búsquedas, plurales, atajos, paginación accesible y modo demostración.
+- Notificaciones mediante el puente JAWS cuando está disponible y UI Automation de Windows; lectura nativa de la lista.
+- Conservación del almacén de sesión y las preferencias de actualización de la versión anterior.
+- Paquete compatible con el formato del actualizador de Python 0.1.2 y el de C#.
+- La beta fue probada satisfactoriamente por el usuario. El código Python anterior sigue disponible en la etiqueta v0.1.2.
+
 ## 0.1.2 — Foco accesible al cambiar de página
 
 - Anunciar el destino del foco y la posición global de la cadena al cambiar de página con JAWS o NVDA.
